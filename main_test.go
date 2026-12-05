@@ -15,12 +15,23 @@ func TestRedact(t *testing.T) {
 }
 
 func TestRedactReader(t *testing.T) {
-	got, err := redactReader(strings.NewReader("token=one\nstatus=ok\n"))
+	got, err := redactReader(strings.NewReader("token=one\nstatus=ok\n"), secretPattern)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := []string{"token=[REDACTED]", "status=ok"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
+	}
+}
+
+func TestRulesSelectPatterns(t *testing.T) {
+	pattern, err := compileRules("token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := redactWith("token=one password=two", pattern)
+	if got != "token=[REDACTED] password=two" {
+		t.Fatalf("got %q", got)
 	}
 }

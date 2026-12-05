@@ -8,26 +8,57 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"strings"
 )
 
-var secretPattern = regexp.MustCompile(`(?i)(password|passwd|token|secret|api[_-]?key|authorization)(\s*[:=]\s*)[^\s,;]+`)
-
-func redact(line string) string {
-	return secretPattern.ReplaceAllString(line, `${1}${2}[REDACTED]`)
+var rulePatterns = map[string]string{
+	"password":      "password|passwd",
+	"token":         "token",
+	"secret":        "secret",
+	"api-key":       "api[_-]?key",
+	"authorization": "authorization",
 }
 
-func redactReader(input io.Reader) ([]string, error) {
+func compileRules(rules string) (*regexp.Regexp, error) {
+	parts := make([]string, 0)
+	for _, name := range strings.Split(rules, ",") {
+		pattern, ok := rulePatterns[strings.TrimSpace(name)]
+		if !ok {
+			return nil, fmt.Errorf("unknown rule %q", strings.TrimSpace(name))
+		}
+		parts = append(parts, pattern)
+	}
+	return regexp.Compile(`(?i)(` + strings.Join(parts, "|") + `)(\s*[:=]\s*)[^\s,;]+`)
+}
+
+var secretPattern, _ = compileRules("password,token,secret,api-key,authorization")
+
+func redact(line string) string {
+	return redactWith(line, secretPattern)
+}
+
+func redactWith(line string, pattern *regexp.Regexp) string {
+	return pattern.ReplaceAllString(line, `${1}${2}[REDACTED]`)
+}
+
+func redactReader(input io.Reader, pattern *regexp.Regexp) ([]string, error) {
 	scanner := bufio.NewScanner(input)
 	lines := make([]string, 0)
 	for scanner.Scan() {
-		lines = append(lines, redact(scanner.Text()))
+		lines = append(lines, redactWith(scanner.Text(), pattern))
 	}
 	return lines, scanner.Err()
 }
 
 func main() {
 	jsonOutput := flag.Bool("json", false, "write a JSON array")
+	rules := flag.String("rules", "password,token,secret,api-key,authorization", "comma-separated rules")
 	flag.Parse()
+	pattern, err := compileRules(*rules)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
 
 	var input io.Reader = os.Stdin
 	var file *os.File
@@ -46,7 +77,7 @@ func main() {
 		input = file
 	}
 
-	lines, err := redactReader(input)
+	lines, err := redactReader(input, pattern)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
