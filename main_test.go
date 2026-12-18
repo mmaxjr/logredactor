@@ -47,3 +47,14 @@ func TestAdditionalRulesRedactInfrastructureCredentials(t *testing.T) {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
+
+func TestRedactReaderHandlesLongLines(t *testing.T) {
+	longValue := strings.Repeat("x", 128*1024)
+	lines, err := redactReader(strings.NewReader("message="+longValue+" token=secret\n"), secretPattern)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lines) != 1 || !strings.HasSuffix(lines[0], "token=[REDACTED]") {
+		t.Fatalf("unexpected long line result: %d lines", len(lines))
+	}
+}

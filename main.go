@@ -46,6 +46,8 @@ func redactWith(line string, pattern *regexp.Regexp) string {
 
 func redactReader(input io.Reader, pattern *regexp.Regexp) ([]string, error) {
 	scanner := bufio.NewScanner(input)
+	// Log lines can contain serialized requests or stack traces larger than 64 KiB.
+	scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
 	lines := make([]string, 0)
 	for scanner.Scan() {
 		lines = append(lines, redactWith(scanner.Text(), pattern))

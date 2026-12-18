@@ -15,3 +15,5 @@ Use `--rules` to select a comma-separated subset of these rules.
 
 Available rules also include `cookie`, `client-secret`, and `private-key` for
 common web and infrastructure credentials.
+
+Input is processed line by line and supports log lines up to 4 MiB.
