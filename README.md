@@ -12,3 +12,6 @@ go test ./...
 
 The default rules cover passwords, tokens, secrets, API keys, and authorization values.
 Use `--rules` to select a comma-separated subset of these rules.
+
+Available rules also include `cookie`, `client-secret`, and `private-key` for
+common web and infrastructure credentials.

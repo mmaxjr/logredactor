@@ -35,3 +35,15 @@ func TestRulesSelectPatterns(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestAdditionalRulesRedactInfrastructureCredentials(t *testing.T) {
+	pattern, err := compileRules("cookie,client-secret,private-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := redactWith("cookie=abc client_secret=def private-key=ghi token=kept", pattern)
+	want := "cookie=[REDACTED] client_secret=[REDACTED] private-key=[REDACTED] token=kept"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}

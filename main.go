@@ -17,6 +17,9 @@ var rulePatterns = map[string]string{
 	"secret":        "secret",
 	"api-key":       "api[_-]?key",
 	"authorization": "authorization",
+	"cookie":        "cookie|set-cookie",
+	"client-secret": "client[_-]?secret",
+	"private-key":   "private[_-]?key|ssh[_-]?key",
 }
 
 func compileRules(rules string) (*regexp.Regexp, error) {
